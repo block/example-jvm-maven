@@ -19,7 +19,7 @@ permissions: read-all
 
 jobs:
   ossf:
-    uses: block/ospo/.github/workflows/scorecard.yml@main
+    uses: block/ospo/.github/workflows/scorecard.yml@fefefdc7b4f29e20f6ddeabf39723f31acfa3ab4 # main
     secrets: inherit
     permissions:
       security-events: write

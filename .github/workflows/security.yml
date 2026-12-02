@@ -18,5 +18,5 @@ on:
 
 jobs:
   security-license-scan:
-    uses: block/ospo/.github/workflows/security.yml@main
+    uses: block/ospo/.github/workflows/security.yml@fefefdc7b4f29e20f6ddeabf39723f31acfa3ab4 # main
     secrets: inherit
