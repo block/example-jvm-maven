@@ -7,7 +7,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.1'
         - 'cashapp/activate-hermit@v01.1.2'
-        - 'codecov/codecov-action@v5.5.1'
+        - 'codecov/codecov-action@v7.1.1'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'cashapp/activate-hermit@v01.1.2'
@@ -35,9 +35,9 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea':
-        ref: 'v7.0.1'
-        commit: 'sha1-60a0d83039c74a4aee543508d2ffcb1c3799cdea'
+    'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd':
+        ref: 'v8.0.0'
+        commit: 'sha1-ed597411d8f924073f98dfc5c65a23a2325f34cd'
         owner_id: 44036562
         repo_id: 205262760
     'actions/upload-artifact@v7.0.1':
@@ -52,13 +52,13 @@ dependencies:
         repo_id: 637819644
         uses:
             - 'actions/cache@v3'
-    'codecov/codecov-action@v5.5.1':
-        ref: 'v5.5.1'
-        commit: 'sha1-5a1091511ad55cbe89839c7260b706298ca349f7'
+    'codecov/codecov-action@v7.1.1':
+        ref: 'v7.1.1'
+        commit: 'sha1-303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
         owner_id: 8226205
         repo_id: 200299178
         uses:
-            - 'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea'
+            - 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd'
     'github/codeql-action@v4.31.9':
         ref: 'v4.31.9'
         commit: 'sha1-5d4e8d1aca955e8d8589aabd499c5cae939e33c7'
