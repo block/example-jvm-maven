@@ -19,6 +19,9 @@ workflows:
         - 'softprops/action-gh-release@v3.0.4'
     '.github/workflows/scorecard.yml': []
     '.github/workflows/security.yml': []
+    '.github/workflows/verify-actions-lock.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/cache@v3':
         ref: 'v3'
@@ -64,6 +67,11 @@ dependencies:
         commit: 'sha1-5d4e8d1aca955e8d8589aabd499c5cae939e33c7'
         owner_id: 9919
         repo_id: 259445878
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'softprops/action-gh-release@v3.0.4':
         ref: 'v3.0.4'
         commit: 'sha1-8a0cd651e5b2365bd640854a3fa5dfc70e4875f3'
