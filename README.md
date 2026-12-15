@@ -55,15 +55,18 @@ a different `groupId`.
 
 ### 🔑 Get access to required GitHub Actions Secrets
 
-The workflows on this project rely on GitHub Actions secrets,
-environment variables, to run the build. The Open Source Program Office
-team will, for security purposes, make these secrets available to your
-project. The variables in question are:
+Before enabling publishing, create a GitHub environment named `maven-central`.
+In its deployment rules, allow only the `main` branch. Ask the Open Source
+Program Office to move the following secrets into the environment and remove
+this repository’s access to any repository or organization copies.
 
-* `SONATYPE_USERNAME` - A token tied to the Block OSS Sonatype account
-* `SONATYPE_PASSWORD` - Password for the above
-* `GPG_SECRET_KEY` - Key used for signing releases
-* `GPG_SECRET_PASSPHRASE` - Passphrase for above
+* `SONATYPE_CENTRAL_USERNAME`
+* `SONATYPE_CENTRAL_PASSWORD`
+* `GPG_SECRET_KEY`
+* `GPG_SECRET_PASSPHRASE`
+
+Pull requests run the macOS and Ubuntu tests. A push to `main` publishes a
+snapshot after both tests pass. Use `main` for manual snapshot and release runs.
 
 Your repo will also need access to the Artifactory repo for snapshot releases.
 

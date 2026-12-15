@@ -1,15 +1,8 @@
-# Runs on every commit. This is the main CI job; it runs in MacOS and Ubuntu environments which:
-# * Build
-# * Run tests
-#
-# In the Ubuntu environment only, to avoid double uploads from MacOS, it also:
-# * Uploads Coverage reports to CodeCov
-# * Publishes (deploys) to Maven Central SNAPSHOTs as version commit-$shortSHA-SNAPSHOT
-#
-# If triggered from workflow_dispatch, you may select a branch or tag to
-# deploy as an internal "release" (or SNAPSHOT, depending upon the version in the POM)
-# to Maven Central SNAPSHOTs
+# Run both test jobs on pull requests. Publish snapshots from main after both pass.
 name: Build, Test & Deploy Snapshot
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:
@@ -33,6 +26,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: true
+          persist-credentials: false
 
       # https://cashapp.github.io/hermit/usage/ci/
       - name: Init Hermit
@@ -45,7 +39,7 @@ jobs:
           # Maven "test" lifecycle will build and test only on MacOS
           mvn test
 
-  # On Ubuntu we build, test, verify, and deploy: Code Coverage, Test Vectors, and SNAPSHOT artifacts to Block Artifactory
+  # Keep the existing check name for branch protection.
   build-test-deploy-snapshot-ubuntu:
     permissions:
       id-token: write
@@ -55,6 +49,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: true
+          persist-credentials: false
 
       # https://cashapp.github.io/hermit/usage/ci/
       - name: Init Hermit
@@ -62,51 +57,12 @@ jobs:
         with:
           cache: true
 
-      - name: Resolve Snapshot Version
-        id: resolve_version
-        run: |
-          # Version resolution: use provided
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            resolvedVersion=${{ github.event.inputs.version }}
-          # Otherwise, construct a version for deployment in form X.Y.Z-commit-$shortSHA-SNAPSHOT
-          else
-            longSHA=$(git rev-parse --verify HEAD)
-            shortSHA=$(echo "${longSHA:0:7}")
-            resolvedVersion="commit-$shortSHA-SNAPSHOT"
-            echo "Requesting deployment as version: $resolvedVersion"
-          fi
-
-          # Postcondition check; only allow this to proceed if we have a version ending in "-SNAPSHOT"
-          if [[ ! "$resolvedVersion" =~ -SNAPSHOT$ ]]; then
-            echo "Error: The version does not end with \"-SNAPSHOT\": $resolvedVersion"
-            exit 1
-          fi
-
-          echo "Resolved SNAPSHOT Version: $resolvedVersion"
-          echo "resolved_version=$resolvedVersion" >> $GITHUB_OUTPUT
-
-      - name: Build, Test, and Deploy to Maven Central SNAPSHOTs
-        run: |
-          set -exuo pipefail
-
-          # Set newly resolved version in POM config
-          mvn \
-            versions:set \
-            --batch-mode \
-            -DnewVersion=${{ steps.resolve_version.outputs.resolved_version }}
-
-          # Maven deploy lifecycle will build, run tests, verify, sign, and deploy
-          mvn deploy --batch-mode --settings .maven_settings.xml -P sign-artifacts,central
-        env:
-          SIGN_KEY_PASS: ${{ secrets.GPG_SECRET_PASSPHRASE }}
-          SIGN_KEY: ${{ secrets.GPG_SECRET_KEY }}
-          SONATYPE_CENTRAL_USERNAME: ${{ secrets.SONATYPE_CENTRAL_USERNAME }}
-          SONATYPE_CENTRAL_PASSWORD: ${{ secrets.SONATYPE_CENTRAL_PASSWORD }}
+      - name: Build, Test, and Verify
+        run: mvn verify --batch-mode
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v7.1.1
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ runner.os }}
           use_oidc: true
@@ -128,3 +84,45 @@ jobs:
       - name: Log Success
         run: |
           echo "Builds for MacOS and Ubuntu succeeded."
+
+  publish-snapshot:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: confirm-successful-build-and-tests
+    runs-on: ubuntu-latest
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: cashapp/activate-hermit@v01.1.2
+
+      - name: Resolve snapshot version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-commit-${GITHUB_SHA:0:7}-SNAPSHOT}"
+          if [[ ! "$version" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*-SNAPSHOT$ ]]; then
+            echo "Expected a Maven snapshot version"
+            exit 1
+          fi
+          echo "SNAPSHOT_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build, Test, and Deploy to Maven Central SNAPSHOTs
+        run: |
+          set -euo pipefail
+
+          # Set newly resolved version in POM config
+          mvn \
+            versions:set \
+            --batch-mode \
+            -DnewVersion="$SNAPSHOT_VERSION"
+
+          # Maven deploy lifecycle will build, run tests, verify, sign, and deploy
+          mvn deploy --batch-mode --settings .maven_settings.xml -P sign-artifacts,central
+        env:
+          SIGN_KEY_PASS: ${{ secrets.GPG_SECRET_PASSPHRASE }}
+          SIGN_KEY: ${{ secrets.GPG_SECRET_KEY }}
+          SONATYPE_CENTRAL_USERNAME: ${{ secrets.SONATYPE_CENTRAL_USERNAME }}
+          SONATYPE_CENTRAL_PASSWORD: ${{ secrets.SONATYPE_CENTRAL_PASSWORD }}
