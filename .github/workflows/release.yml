@@ -19,6 +19,10 @@ on:
         required: true
 jobs:
   release-publish-maven-central:
+    if: github.ref == 'refs/heads/main'
+    environment: maven-central
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -47,7 +51,11 @@ jobs:
         run: |
 
           # Get the required provided version
-          version=${{ github.event.inputs.version }}
+          version="$RELEASE_VERSION"
+          if [[ ! "$version" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+            echo "Expected a Maven release version"
+            exit 1
+          fi
           # Precondition check; do not allow this to proceed if a version ending in "-SNAPSHOT" was specified
           if [[ $version =~ -SNAPSHOT$ ]]; then
             echo "Error: The version for release must not end with \"-SNAPSHOT\": $version"
@@ -73,6 +81,7 @@ jobs:
             -DdevelopmentVersion=$nextVersion \
             -P central,sign-artifacts
         env:
+          RELEASE_VERSION: ${{ inputs.version }}
           SIGN_KEY_PASS: ${{ secrets.GPG_SECRET_PASSPHRASE }}
           SIGN_KEY: ${{ secrets.GPG_SECRET_KEY }}
           SONATYPE_CENTRAL_USERNAME: ${{ secrets.SONATYPE_CENTRAL_USERNAME }}
